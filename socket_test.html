@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Socket Test</title>
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+    }
+    input {
+      margin: 5px;
+      padding: 5px;
+      width: 300px;
+    }
+    button {
+      padding: 6px 12px;
+      margin: 5px;
+    }
+    #chatBox {
+      border: 1px solid #ccc;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    #typingStatus {
+      color: green;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Real-Time Messaging Test</h2>
+
+  <!-- JOIN -->
+  <h3>Join</h3>
+  <input id="userId" placeholder="Your User ID" />
+  <button onclick="join()">Join</button>
+
+  <p><b>Online Users:</b></p>
+  <div id="onlineUsers"></div>
+
+  <hr />
+
+  <!-- SEND MESSAGE -->
+  <h3>Send Message</h3>
+
+  <input id="receiverId" placeholder="Receiver ID" /><br />
+  <input id="conversationId" placeholder="Conversation ID" /><br />
+  <input id="message" placeholder="Message text" /><br />
+
+  <button onclick="sendMessage()">Send</button>
+
+  <hr />
+
+  <!-- TYPING -->
+  <h3>Typing Indicator</h3>
+
+  <button onclick="typing()">Typing</button>
+  <button onclick="stopTyping()">Stop Typing</button>
+
+  <p id="typingStatus"></p>
+
+  <hr />
+
+  <!-- CHAT DISPLAY -->
+  <h3>Messages</h3>
+  <div id="chatBox"></div>
+
+  <!-- SOCKET.IO -->
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+  <script>
+    const socket = io("http://localhost:5000");
+
+    /* ============================= */
+    /* ===== CONNECTION LOG ======== */
+    /* ============================= */
+
+    socket.on("connect", () => {
+      console.log("Connected:", socket.id);
+    });
+
+    /* ============================= */
+    /* ===== JOIN ================== */
+    /* ============================= */
+
+    function join() {
+      const userId = document.getElementById("userId").value;
+      socket.emit("join", userId);
+      console.log("Joined as:", userId);
+    }
+
+    /* ============================= */
+    /* ===== ONLINE USERS ========== */
+    /* ============================= */
+
+    socket.on("getOnlineUsers", (users) => {
+      console.log("Online users:", users);
+
+      const div = document.getElementById("onlineUsers");
+      div.innerHTML = users.join("<br>");
+    });
+
+    /* ============================= */
+    /* ===== SEND MESSAGE ========== */
+    /* ============================= */
+
+    function sendMessage() {
+      const senderId = document.getElementById("userId").value;
+      const receiverId = document.getElementById("receiverId").value;
+      const conversationId =
+        document.getElementById("conversationId").value;
+      const text = document.getElementById("message").value;
+
+      socket.emit("sendMessage", {
+        senderId,
+        receiverId,
+        conversationId,
+        text
+      });
+
+      console.log("Message sent");
+    }
+
+    /* ============================= */
+    /* ===== RECEIVE MESSAGE ======= */
+    /* ============================= */
+
+    socket.on("receiveMessage", (message) => {
+      console.log("📩 Received:", message);
+
+      const chatBox = document.getElementById("chatBox");
+
+      const msg = document.createElement("p");
+      msg.textContent =
+        message.sender + ": " + message.text;
+
+      chatBox.appendChild(msg);
+    });
+
+    /* ============================= */
+    /* ===== TYPING EVENTS ========= */
+    /* ============================= */
+
+    function typing() {
+      const senderId = document.getElementById("userId").value;
+      const receiverId = document.getElementById("receiverId").value;
+
+      socket.emit("typing", {
+        senderId,
+        receiverId
+      });
+    }
+
+    function stopTyping() {
+      const senderId = document.getElementById("userId").value;
+      const receiverId = document.getElementById("receiverId").value;
+
+      socket.emit("stopTyping", {
+        senderId,
+        receiverId
+      });
+    }
+
+    socket.on("userTyping", (senderId) => {
+      document.getElementById(
+        "typingStatus"
+      ).textContent = senderId + " is typing...";
+    });
+
+    socket.on("userStopTyping", () => {
+      document.getElementById(
+        "typingStatus"
+      ).textContent = "";
+    });
+
+  </script>
+
+</body>
+</html>
